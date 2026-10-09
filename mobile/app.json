@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Should I Leave Now?",
+    "slug": "siln-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#0c0f14"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.siln.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0c0f14"
+      },
+      "package": "com.siln.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    }
+  }
+}
