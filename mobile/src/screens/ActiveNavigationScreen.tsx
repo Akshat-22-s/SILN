@@ -108,11 +108,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#090d12',
+    position: 'relative',
+    height: '100%',
+    width: '100%',
+    overflow: 'hidden',
   },
   mapCanvas: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: '#0c1017',
-    position: 'relative',
     overflow: 'hidden',
   },
   gridLineHorizontal1: {

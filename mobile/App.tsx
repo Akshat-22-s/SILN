@@ -7,7 +7,28 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
+  Platform,
 } from 'react-native';
+
+// Web CSS reset to ensure full viewport height and prevent white background collapse
+if (typeof document !== 'undefined') {
+  const existing = document.getElementById('siln-web-reset');
+  if (!existing) {
+    const style = document.createElement('style');
+    style.id = 'siln-web-reset';
+    style.innerHTML = `
+      html, body, #root {
+        height: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background-color: #05080c !important;
+        overflow: hidden !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+}
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { apiClient } from './src/api/client';
 import { CalendarEvent, RouteInfo, TravelMode, TripPlanResponse } from './src/types';
@@ -110,136 +131,153 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#090d12" />
+    <View style={styles.webShellWrapper}>
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar barStyle="light-content" backgroundColor="#090d12" />
 
-      {/* App Navigation Bar Header */}
-      <View style={styles.topNavbar}>
-        <View style={styles.logoRow}>
-          <Text style={styles.logoCompass}>🧭</Text>
-          <View>
-            <Text style={styles.logoTitle}>SILN</Text>
-            <Text style={styles.logoTagline}>Should I Leave Now?</Text>
+        {/* App Navigation Bar Header */}
+        <View style={styles.topNavbar}>
+          <View style={styles.logoRow}>
+            <Text style={styles.logoCompass}>🧭</Text>
+            <View>
+              <Text style={styles.logoTitle}>SILN</Text>
+              <Text style={styles.logoTagline}>Should I Leave Now?</Text>
+            </View>
+          </View>
+
+          <View style={styles.statusIndicatorRow}>
+            <View style={[styles.statusDot, { backgroundColor: serverOnline ? '#2ea043' : '#00e5ff' }]} />
+            <Text style={styles.statusText}>{serverOnline ? 'Backend Online' : 'Engine Ready'}</Text>
           </View>
         </View>
 
-        <View style={styles.statusIndicatorRow}>
-          <View style={[styles.statusDot, { backgroundColor: serverOnline ? '#2ea043' : '#00e5ff' }]} />
-          <Text style={styles.statusText}>{serverOnline ? 'Backend Online' : 'Engine Ready'}</Text>
+        {/* Screen Body */}
+        <View style={styles.mainContent}>
+          {activeTab === 'nav' && (
+            <ActiveNavigationScreen
+              route={defaultRoute}
+              eventTitle={selectedEvent?.title || 'Client Meeting'}
+              targetArrivalTime="1:55 PM"
+              minutesUntilDeparture={currentPlan?.calculation?.minutesUntilDeparture ?? 7}
+            />
+          )}
+
+          {activeTab === 'metro' && (
+            <ScrollView contentContainerStyle={styles.scrollContent}>
+              <MetroTransitCard
+                trainHeadwayMins={12}
+                departureTimeText="1:42 PM"
+                nextTrainMins={4}
+                platform="Platform 2"
+                destinationName={selectedEvent?.title || 'Cyber City'}
+              />
+            </ScrollView>
+          )}
+
+          {activeTab === 'trips' && (
+            <UpcomingTripsScreen
+              events={trips}
+              selectedEvent={selectedEvent}
+              onSelectEvent={handleSelectEvent}
+              activeMode={travelMode}
+              onModeChange={handleModeChange}
+            />
+          )}
+
+          {activeTab === 'weather' && (
+            <ScrollView contentContainerStyle={styles.scrollContent}>
+              <WeatherImpactCard
+                weather={currentPlan?.calculation?.weather}
+                onRecalculate={() => {
+                  if (selectedEvent) {
+                    apiClient.planTrip(selectedEvent.location || selectedEvent.title, travelMode).then(setCurrentPlan);
+                  }
+                }}
+              />
+            </ScrollView>
+          )}
+
+          {activeTab === 'widget' && (
+            <ScrollView contentContainerStyle={styles.scrollContent}>
+              <LiveActivityWidgetView widget={defaultWidget} />
+            </ScrollView>
+          )}
         </View>
-      </View>
 
-      {/* Screen Body */}
-      <View style={styles.mainContent}>
-        {activeTab === 'nav' && (
-          <ActiveNavigationScreen
-            route={defaultRoute}
-            eventTitle={selectedEvent?.title || 'Client Meeting'}
-            targetArrivalTime="1:55 PM"
-            minutesUntilDeparture={currentPlan?.calculation?.minutesUntilDeparture ?? 7}
-          />
-        )}
+        {/* Bottom Floating Navigation Tabs */}
+        <View style={styles.bottomTabBar}>
+          <TouchableOpacity
+            style={[styles.tabItem, activeTab === 'nav' && styles.tabItemActive]}
+            onPress={() => setActiveTab('nav')}
+          >
+            <Ionicons name="navigate" size={20} color={activeTab === 'nav' ? '#00e5ff' : '#8b949e'} />
+            <Text style={[styles.tabLabel, activeTab === 'nav' && styles.tabLabelActive]}>Driving</Text>
+          </TouchableOpacity>
 
-        {activeTab === 'metro' && (
-          <ScrollView contentContainerStyle={styles.scrollContent}>
-            <MetroTransitCard
-              trainHeadwayMins={12}
-              departureTimeText="1:42 PM"
-              nextTrainMins={4}
-              platform="Platform 2"
-              destinationName={selectedEvent?.title || 'Cyber City'}
+          <TouchableOpacity
+            style={[styles.tabItem, activeTab === 'metro' && styles.tabItemActive]}
+            onPress={() => setActiveTab('metro')}
+          >
+            <MaterialCommunityIcons
+              name="subway"
+              size={20}
+              color={activeTab === 'metro' ? '#00e5ff' : '#8b949e'}
             />
-          </ScrollView>
-        )}
+            <Text style={[styles.tabLabel, activeTab === 'metro' && styles.tabLabelActive]}>Metro</Text>
+          </TouchableOpacity>
 
-        {activeTab === 'trips' && (
-          <UpcomingTripsScreen
-            events={trips}
-            selectedEvent={selectedEvent}
-            onSelectEvent={handleSelectEvent}
-            activeMode={travelMode}
-            onModeChange={handleModeChange}
-          />
-        )}
+          <TouchableOpacity
+            style={[styles.tabItem, activeTab === 'trips' && styles.tabItemActive]}
+            onPress={() => setActiveTab('trips')}
+          >
+            <Ionicons name="calendar" size={20} color={activeTab === 'trips' ? '#00e5ff' : '#8b949e'} />
+            <Text style={[styles.tabLabel, activeTab === 'trips' && styles.tabLabelActive]}>Trips</Text>
+          </TouchableOpacity>
 
-        {activeTab === 'weather' && (
-          <ScrollView contentContainerStyle={styles.scrollContent}>
-            <WeatherImpactCard
-              weather={currentPlan?.calculation?.weather}
-              onRecalculate={() => {
-                if (selectedEvent) {
-                  apiClient.planTrip(selectedEvent.location || selectedEvent.title, travelMode).then(setCurrentPlan);
-                }
-              }}
+          <TouchableOpacity
+            style={[styles.tabItem, activeTab === 'weather' && styles.tabItemActive]}
+            onPress={() => setActiveTab('weather')}
+          >
+            <Ionicons name="cloud" size={20} color={activeTab === 'weather' ? '#00e5ff' : '#8b949e'} />
+            <Text style={[styles.tabLabel, activeTab === 'weather' && styles.tabLabelActive]}>Weather</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.tabItem, activeTab === 'widget' && styles.tabItemActive]}
+            onPress={() => setActiveTab('widget')}
+          >
+            <MaterialCommunityIcons
+              name="widgets-outline"
+              size={20}
+              color={activeTab === 'widget' ? '#00e5ff' : '#8b949e'}
             />
-          </ScrollView>
-        )}
-
-        {activeTab === 'widget' && (
-          <ScrollView contentContainerStyle={styles.scrollContent}>
-            <LiveActivityWidgetView widget={defaultWidget} />
-          </ScrollView>
-        )}
-      </View>
-
-      {/* Bottom Floating Navigation Tabs */}
-      <View style={styles.bottomTabBar}>
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'nav' && styles.tabItemActive]}
-          onPress={() => setActiveTab('nav')}
-        >
-          <Ionicons name="navigate" size={20} color={activeTab === 'nav' ? '#00e5ff' : '#8b949e'} />
-          <Text style={[styles.tabLabel, activeTab === 'nav' && styles.tabLabelActive]}>Driving</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'metro' && styles.tabItemActive]}
-          onPress={() => setActiveTab('metro')}
-        >
-          <MaterialCommunityIcons
-            name="subway"
-            size={20}
-            color={activeTab === 'metro' ? '#00e5ff' : '#8b949e'}
-          />
-          <Text style={[styles.tabLabel, activeTab === 'metro' && styles.tabLabelActive]}>Metro</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'trips' && styles.tabItemActive]}
-          onPress={() => setActiveTab('trips')}
-        >
-          <Ionicons name="calendar" size={20} color={activeTab === 'trips' ? '#00e5ff' : '#8b949e'} />
-          <Text style={[styles.tabLabel, activeTab === 'trips' && styles.tabLabelActive]}>Trips</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'weather' && styles.tabItemActive]}
-          onPress={() => setActiveTab('weather')}
-        >
-          <Ionicons name="cloud" size={20} color={activeTab === 'weather' ? '#00e5ff' : '#8b949e'} />
-          <Text style={[styles.tabLabel, activeTab === 'weather' && styles.tabLabelActive]}>Weather</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'widget' && styles.tabItemActive]}
-          onPress={() => setActiveTab('widget')}
-        >
-          <MaterialCommunityIcons
-            name="widgets-outline"
-            size={20}
-            color={activeTab === 'widget' ? '#00e5ff' : '#8b949e'}
-          />
-          <Text style={[styles.tabLabel, activeTab === 'widget' && styles.tabLabelActive]}>Widget</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+            <Text style={[styles.tabLabel, activeTab === 'widget' && styles.tabLabelActive]}>Widget</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  webShellWrapper: {
+    flex: 1,
+    backgroundColor: '#05080c',
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   safeArea: {
     flex: 1,
+    width: '100%',
+    maxWidth: 500,
     backgroundColor: '#090d12',
+    height: '100%',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: '#1e2632',
+    overflow: 'hidden',
   },
   topNavbar: {
     flexDirection: 'row',
@@ -291,6 +329,9 @@ const styles = StyleSheet.create({
   },
   mainContent: {
     flex: 1,
+    height: '100%',
+    position: 'relative',
+    overflow: 'hidden',
   },
   scrollContent: {
     paddingVertical: 10,
