@@ -1,8 +1,13 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
 import { CalendarEvent, LiveActivityWidget, TravelMode, TripPlanResponse } from '../types';
 
-// Default backend API base URL
-export const API_BASE_URL = 'http://localhost:3000/api';
+// Automatically detect host: uses 172.22.218.35 on mobile Expo Go and window.location on web
+const HOST = Platform.OS === 'web'
+  ? (typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost')
+  : '172.22.218.35';
+
+export const API_BASE_URL = `http://${HOST}:3000/api`;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
