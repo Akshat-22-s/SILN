@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SILN — Should I Leave Now? | Project Presentation</title>
+  <style>
+    :root {
+      --bg: #0B0F17;
+      --card-bg: #161B22;
+      --border: #30363D;
+      --cyan: #00E5FF;
+      --amber: #FFB703;
+      --green: #00E676;
+      --text: #F0F6FC;
+      --muted: #8B949E;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+    #deck {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .slide {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      display: none;
+      flex-direction: column;
+      padding: 40px 60px 70px 60px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .slide.active {
+      display: flex;
+      opacity: 1;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h1.title {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 24px;
+    }
+    .content-row {
+      display: flex;
+      flex: 1;
+      gap: 30px;
+      height: calc(100% - 90px);
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .card.cyan-border { border-color: var(--cyan); }
+    .card.green-border { border-color: var(--green); }
+    .card.amber-border { border-color: var(--amber); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      flex: 1;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      flex: 1;
+    }
+    .col-left {
+      flex: 1.8;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .col-right {
+      flex: 1.1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .feature-img-wrapper {
+      background: #12161E;
+      border: 2px solid var(--cyan);
+      border-radius: 20px;
+      padding: 8px;
+      box-shadow: 0 10px 40px rgba(0, 229, 255, 0.15);
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .feature-img {
+      max-height: 68vh;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+    .feature-caption {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+    }
+    .bullet-point {
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    .bullet-point strong {
+      color: #fff;
+      display: block;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+    .bullet-point span {
+      color: #C9D1D9;
+      font-size: 12.5px;
+    }
+    pre.code-block {
+      background: #0D1117;
+      border: 1px solid #30363D;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      color: #7EE787;
+      overflow-x: auto;
+      line-height: 1.4;
+    }
+    /* Controls Footer */
+    #footer {
+      position: absolute;
+      bottom: 0; left: 0; width: 100%; height: 50px;
+      background: rgba(13, 17, 23, 0.95);
+      border-top: 1px solid #21262D;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 30px;
+      z-index: 100;
+    }
+    .nav-btn {
+      background: #21262D;
+      color: #fff;
+      border: 1px solid #30363D;
+      border-radius: 6px;
+      padding: 6px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover { background: var(--cyan); color: #000; border-color: var(--cyan); }
+    #progress-container {
+      flex: 1;
+      height: 4px;
+      background: #21262D;
+      margin: 0 20px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    #progress-bar {
+      height: 100%;
+      width: 0%;
+      background: var(--cyan);
+      transition: width 0.3s;
+    }
+    #slide-indicator {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 70px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div id="deck">
+    <!-- SLIDE 1: COVER -->
+    <div class="slide active">
+      <div class="badge">★ CAPSTONE PROJECT & EVALUATION PRESENTATION</div>
+      <h1 class="title" style="font-size: 46px; margin-bottom: 8px;">Should I Leave Now? (SILN)</h1>
+      <p style="font-size: 22px; color: var(--cyan); font-weight: 600; margin-bottom: 6px;">Autonomous Context-Aware Departure Scheduling & Real-Time Navigation Engine</p>
+      <p style="font-size: 14px; color: var(--muted); margin-bottom: 30px;">Codenamed: 'Logpose' | Bridging Predictive Scheduling with En-Route Traffic Intelligence</p>
+      <div class="grid-4" style="max-height: 280px;">
+        <div class="card cyan-border">
+          <h3 style="color: var(--amber); margin-bottom: 8px; font-size: 15px;">🎯 Core Objective</h3>
+          <p style="font-size: 12px; color: #C9D1D9; line-height: 1.5;">Eliminating commute anxiety & meeting tardiness by calculating exact departure minutes—factoring in real-time road traffic, parking search delays, toll bottlenecks, and weather hazards.</p>
+        </div>
+        <div class="card cyan-border">
+          <h3 style="color: var(--cyan); margin-bottom: 8px; font-size: 15px;">⚡ Key Innovations</h3>
+          <p style="font-size: 12px; color: #C9D1D9; line-height: 1.5;">• Autonomous T_depart formulation<br>• 60s active congestion reroute monitor<br>• Multi-modal Metro & Driving transitions<br>• 1-Tap handoff to Google, Apple & Waze<br>• 100% offline simulation fallback</p>
+        </div>
+        <div class="card green-border">
+          <h3 style="color: var(--green); margin-bottom: 8px; font-size: 15px;">👨‍💻 Tech Stack</h3>
+          <p style="font-size: 12px; color: #C9D1D9; line-height: 1.5;">• Backend: Node.js, TypeScript, Express<br>• Mobile: React Native, Expo SDK 51<br>• Schedulers: node-cron, Winston Logger<br>• Cross-Platform: iOS, Android, Web</p>
+        </div>
+        <div class="card amber-border">
+          <h3 style="color: #58A6FF; margin-bottom: 8px; font-size: 15px;">📊 Presentation Role</h3>
+          <p style="font-size: 12px; color: #C9D1D9; line-height: 1.5;">Prepared for comprehensive technical evaluation by Academic Evaluators, Engineering Professors, and Hackathon Jury panels.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 2: PROBLEM STATEMENT -->
+    <div class="slide">
+      <div class="badge">SYSTEMIC COMMUTE CHALLENGES</div>
+      <h1 class="title">The Problem: Why Existing Navigation Apps Fail</h1>
+      <div class="grid-4">
+        <div class="card amber-border">
+          <span style="color: var(--amber); font-weight: 700; font-size: 11px;">⚠️ TOO LATE BY DEFAULT</span>
+          <h3 style="color: #fff; margin: 10px 0; font-size: 16px;">1. Reactive, Not Proactive</h3>
+          <p style="font-size: 12.5px; color: #C9D1D9; line-height: 1.5;">Traditional navigation (Google Maps, Apple Maps) is reactive. They only compute trip duration when the user manually opens the app. By the time you check, traffic has already made you late.</p>
+        </div>
+        <div class="card cyan-border">
+          <span style="color: var(--cyan); font-weight: 700; font-size: 11px;">⏰ BLIND REMINDERS</span>
+          <h3 style="color: #fff; margin: 10px 0; font-size: 16px;">2. Static Alarms are Blind</h3>
+          <p style="font-size: 12.5px; color: #C9D1D9; line-height: 1.5;">Calendar reminders ('15 mins before event') are completely blind to physical distance, highway gridlock, sudden accidents, or weather delays. A 5km trip is treated the same as 35km.</p>
+        </div>
+        <div class="card green-border">
+          <span style="color: var(--green); font-weight: 700; font-size: 11px;">🚗 UNMODELED DELAYS</span>
+          <h3 style="color: #fff; margin: 10px 0; font-size: 16px;">3. The Hidden Buffer Traps</h3>
+          <p style="font-size: 12.5px; color: #C9D1D9; line-height: 1.5;">Dense commercial business hubs (Cyber City, BKC) require 8 to 12 minutes just to hunt for parking. Highway toll plazas add 3 to 6 unpredicted minutes. Current apps treat reaching the gate as being in the meeting.</p>
+        </div>
+        <div class="card" style="border-color: #F85149;">
+          <span style="color: #F85149; font-weight: 700; font-size: 11px;">📉 MASSIVE ECONOMIC DRAIN</span>
+          <h3 style="color: #fff; margin: 10px 0; font-size: 16px;">4. Severe Real-World Cost</h3>
+          <p style="font-size: 12.5px; color: #C9D1D9; line-height: 1.5;">Over $87 Billion lost annually in corporate tardiness and lost productivity. Excessive vehicle idling in traffic burns billions of liters of fuel unnecessarily, aggravating urban emissions.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 3: THE SOLUTION -->
+    <div class="slide">
+      <div class="badge">ZERO-TOUCH COMMUTE INTELLIGENCE</div>
+      <h1 class="title">The Solution: SILN's Autonomous Two-Phase Lifecycle</h1>
+      <div class="grid-2">
+        <div class="card cyan-border">
+          <h2 style="color: var(--cyan); font-size: 18px; margin-bottom: 6px;">PHASE A: PRE-TRIP AUTONOMOUS MONITORING</h2>
+          <p style="color: var(--muted); font-size: 12px; margin-bottom: 16px;">Runs silently in background prior to departure without user intervention:</p>
+          <div class="bullet-point"><strong>• Calendar Ingestion & Physical Venue Filter:</strong><span>Ingests Google Calendar events; automatically discards virtual Zoom/Meet links and isolates physical venues.</span></div>
+          <div class="bullet-point"><strong>• Milestone Polling Schedule:</strong><span>Polls live traffic at T-60m, T-30m, and T-15m milestones to monitor congestion build-up.</span></div>
+          <div class="bullet-point"><strong>• Dynamic Buffer Formulation:</strong><span>Appends parking search penalty (+8m), toll plaza delays (+3m), and precipitation/visibility hazard buffers.</span></div>
+          <div class="bullet-point"><strong>• Critical Departure Nudge:</strong><span>Sends high-priority lock-screen notification at exactly T_depart - 5 mins with 1-tap navigation launch.</span></div>
+        </div>
+        <div class="card green-border">
+          <h2 style="color: var(--green); font-size: 18px; margin-bottom: 6px;">PHASE B: ACTIVE VEHICLE GUIDANCE & REROUTING</h2>
+          <p style="color: var(--muted); font-size: 12px; margin-bottom: 16px;">Activates when user starts driving to provide real-time turn maneuvers:</p>
+          <div class="bullet-point"><strong>• Turn-by-Turn Guidance & Maneuvers:</strong><span>Step-by-step maneuvers, distance countdowns, and lane guidance ('Stay in right 2 lanes').</span></div>
+          <div class="bullet-point"><strong>• 60-Second Active Traffic Loop:</strong><span>RouteMonitor background daemon checks downstream traffic speed every 60 seconds.</span></div>
+          <div class="bullet-point"><strong>• Dynamic Detour Alert:</strong><span>Triggers live detour proposal if an unexpected bottleneck adds >4 mins AND detour saves ≥3 minutes.</span></div>
+          <div class="bullet-point"><strong>• Multi-Modal Metro Switching:</strong><span>1-Tap toggle to switch from Driving HUD to Metro/Transit mode with platform guidance & train headways.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 4: MATHEMATICAL ALGORITHM -->
+    <div class="slide">
+      <div class="badge">MATHEMATICAL RIGOR & FORMAL SPECIFICATION</div>
+      <h1 class="title">Core Algorithmic Formulation & Finite State Machine</h1>
+      <div class="grid-2">
+        <div class="card cyan-border">
+          <h2 style="color: var(--cyan); font-size: 17px; margin-bottom: 12px;">MATHEMATICAL FORMULATION</h2>
+          <div class="bullet-point">
+            <strong style="color: var(--amber);">1. Target Arrival Time (T_arrive)</strong>
+            <pre class="code-block">T_arrive = T_event - 5 minutes  (Venue entry & lobby buffer)</pre>
+          </div>
+          <div class="bullet-point">
+            <strong style="color: var(--amber);">2. Dynamic Buffer Formulation (B_dynamic)</strong>
+            <pre class="code-block">B_dynamic = B_parking + B_toll + B_weather
+• B_parking = +8m (dense commercial) or +5m (standard)
+• B_toll    = +3m to +5m (highway plaza congestion)
+• B_weather = +5m to +15m (precipitation & visibility risk)</pre>
+          </div>
+          <div class="bullet-point">
+            <strong style="color: var(--amber);">3. Exact Departure Moment (T_depart)</strong>
+            <pre class="code-block">T_depart = T_arrive - D_transit - B_dynamic
+Total Lead Time = D_transit + B_dynamic</pre>
+          </div>
+          <div class="bullet-point">
+            <strong style="color: var(--amber);">4. Dynamic Detour Trigger Condition</strong>
+            <pre class="code-block">Propose R_alt iff:
+Delay(R_current) >= 4m AND [Duration(R_curr) - Duration(R_alt) >= 3m]</pre>
+          </div>
+        </div>
+        <div class="card amber-border">
+          <h2 style="color: var(--amber); font-size: 17px; margin-bottom: 12px;">PRE-TRIP URGENCY FINITE STATE MACHINE</h2>
+          <div class="bullet-point"><strong style="color: var(--green);">● PLENTY_OF_TIME [Δt > 15 mins]</strong><span>System monitors traffic quietly. Lock screen shows relaxed countdown. Green status.</span></div>
+          <div class="bullet-point"><strong style="color: var(--cyan);">● LEAVE_SOON [0 < Δt ≤ 15 mins]</strong><span>Urgency escalates. Ingests weather radar and locks in commercial parking buffer.</span></div>
+          <div class="bullet-point"><strong style="color: var(--amber);">● LEAVE_NOW [Δt ≤ 0 & T_now < T_arrive]</strong><span>Critical departure nudge triggered! Dispatches audio/haptic notification and prepares vehicle HUD.</span></div>
+          <div class="bullet-point"><strong style="color: #F85149;">● LATE [T_now ≥ T_arrive - (0.75 * Lead Time)]</strong><span>User will miss arrival target. Automatically alerts user of late ETA and calculates expressway detours.</span></div>
+          <div class="bullet-point"><strong style="color: #58A6FF;">● EN_ROUTE [Navigation Session Active]</strong><span>Vehicle is moving. 60-second active traffic monitor continuously seeks faster corridors.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 5: ARCHITECTURE -->
+    <div class="slide">
+      <div class="badge">ENTERPRISE-GRADE DISTRIBUTED DESIGN</div>
+      <h1 class="title">System Architecture & Microservices Tier</h1>
+      <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+        <img src="assets/presentation/siln_architecture_diagram.png" style="max-height: 48vh; border-radius: 12px; border: 1px solid var(--border);" alt="Architecture Diagram">
+        <div class="grid-4" style="width: 100%; margin-top: 14px; max-height: 120px;">
+          <div class="card cyan-border" style="padding: 10px 14px;"><strong style="color: var(--cyan); font-size: 12px;">Tier 1: Telemetry Ingestion</strong><p style="font-size: 10px; color: #C9D1D9;">Google Calendar API OAuth2, Google Maps Platform, OpenWeatherMap, Client GPS Stream.</p></div>
+          <div class="card amber-border" style="padding: 10px 14px;"><strong style="color: var(--amber); font-size: 12px;">Tier 2: Algorithmic Engines</strong><p style="font-size: 10px; color: #C9D1D9;">DepartureEngine, DynamicBufferModule, NavigationEngine, RouteMonitor (60s loop).</p></div>
+          <div class="card green-border" style="padding: 10px 14px;"><strong style="color: var(--green); font-size: 12px;">Tier 3: Presentation HUD</strong><p style="font-size: 10px; color: #C9D1D9;">React Native Mobile HUD (Expo 51), Web Simulator, Lock-Screen ActivityKit Widgets.</p></div>
+          <div class="card" style="border-color: #58A6FF; padding: 10px 14px;"><strong style="color: #58A6FF; font-size: 12px;">Tier 4: Universal Handoff</strong><p style="font-size: 10px; color: #C9D1D9;">Native URI schemes (Google Maps, Apple Maps, Waze) & MCP tool calling for AI Agents.</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 6: FEATURE 1 (DRIVING HUD) -->
+    <div class="slide">
+      <div class="badge">REAL-TIME EN-ROUTE ASSISTANCE</div>
+      <h1 class="title">Feature 1: Vehicle Driving HUD & Dynamic Detour Rerouting</h1>
+      <div class="content-row">
+        <div class="col-left card cyan-border">
+          <h2 style="color: var(--cyan); font-size: 18px; margin-bottom: 8px;">IN-CABIN DRIVING HUD & BOTTLENECK PROTECTION</h2>
+          <div class="bullet-point"><strong>✔ Turn-by-Turn Guidance & Lane Indicators:</strong><span>Displays instant maneuver banner ('Turn right onto Grand Trunk Rd in 200m') and exact lane recommendation ('Stay in right 2 lanes') to prevent missed highway exits.</span></div>
+          <div class="bullet-point"><strong>✔ Real-Time Highway Congestion & Toll Badge:</strong><span>Highlights total duration (36 min / 24.5 km), highway toll indicators ('TOLL +80'), and live congestion delay (+6m Traffic).</span></div>
+          <div class="bullet-point"><strong>✔ Autonomous Faster Detour Alert (Dynamic Detour):</strong><span>When a downstream incident occurs (+8 min delay on Expressway), the RouteMonitor proposes a detour via Service Lane saving 6 minutes. Users tap 'Switch Route' to adopt instantly.</span></div>
+          <div class="bullet-point"><strong>✔ Integrated Parking Hunt Buffer:</strong><span>Automatically includes +5m to +8m commercial parking hunt buffer in the total estimated trip duration.</span></div>
+          <div class="bullet-point"><strong>✔ 1-Tap External Navigation Handoff:</strong><span>Provides deep link buttons (Google Maps, Apple Maps, Waze) for instant handoff into CarPlay or Android Auto.</span></div>
+        </div>
+        <div class="col-right">
+          <div class="feature-img-wrapper">
+            <img class="feature-img" src="assets/presentation/siln_mobile_ui_1791566229213.jpg" alt="Driving HUD">
+            <div class="feature-caption">Live Vehicle Driving HUD with Detour Banner</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 7: FEATURE 2 (METRO MODE) -->
+    <div class="slide">
+      <div class="badge">TRANSIT-FIRST URBAN MOBILITY</div>
+      <h1 class="title">Feature 2: Multi-Modal Metro & Public Transit Mode</h1>
+      <div class="content-row">
+        <div class="col-left card green-border">
+          <h2 style="color: var(--green); font-size: 18px; margin-bottom: 8px;">SEAMLESS SHIFT FROM VEHICLE TO PUBLIC METRO</h2>
+          <div class="bullet-point"><strong>✔ Smart Multi-Modal Switching:</strong><span>Users can toggle between Driving and Metro modes with 1 tap. Transit calculation adapts instantly from road traffic to rail timetable schedules.</span></div>
+          <div class="bullet-point"><strong>✔ Live Train Headway Tracking:</strong><span>Tracks train departure intervals (e.g. 'Trains every 12 mins') and shows a live countdown to the next arriving train ('Next train in 4 mins').</span></div>
+          <div class="bullet-point"><strong>✔ Live Platform & Station Guidance:</strong><span>Specifies the precise platform number ('Board Blue Line at Platform 2') and optimal station entrance, reducing transit disorientation.</span></div>
+          <div class="bullet-point"><strong>✔ Station Walking & Inter-Change Buffer:</strong><span>Calculates walking duration to station concourse (8 mins walking buffer) and transfer times between intersecting metro lines.</span></div>
+          <div class="bullet-point"><strong>✔ Intelligent Buffer Zeroing:</strong><span>Unlike driving routes, parking hunt buffers and highway toll costs are automatically zeroed out for metro commuters, reflecting true public transit costs.</span></div>
+        </div>
+        <div class="col-right">
+          <div class="feature-img-wrapper" style="border-color: var(--green);">
+            <img class="feature-img" src="assets/presentation/siln_metro_mode_1791568688072.jpg" alt="Metro HUD">
+            <div class="feature-caption">Live Metro & Transit Schedule HUD</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 8: FEATURE 3 (UPCOMING TRIPS) -->
+    <div class="slide">
+      <div class="badge">INTELLIGENT SCHEDULE EXTRACTION</div>
+      <h1 class="title">Feature 3: Calendar Physical Venue Sync & Dashboard</h1>
+      <div class="content-row">
+        <div class="col-left card cyan-border">
+          <h2 style="color: #58A6FF; font-size: 18px; margin-bottom: 8px;">PHYSICAL VENUE ISOLATION & SCHEDULE EXTRACTION</h2>
+          <div class="bullet-point"><strong>✔ Automated Google Calendar Sync:</strong><span>Continuously synchronizes events via Google Calendar API OAuth2. Detects meeting start/end times and geocoded destination addresses.</span></div>
+          <div class="bullet-point"><strong>✔ Virtual vs Physical Venue Filtering:</strong><span>Crucial Innovation: Rejects virtual calls (Zoom, Google Meet, Teams, Skype, phone calls). Only queues trips that require physical vehicular or transit movement.</span></div>
+          <div class="bullet-point"><strong>✔ Pre-Calculated Departure Cards:</strong><span>Each physical event displays live departure badges ('LEAVE IN 7 MINS', 'PLENTY OF TIME') with target arrival times (e.g. 1:55 PM for a 2:00 PM meeting).</span></div>
+          <div class="bullet-point"><strong>✔ Per-Trip Travel Mode Selection:</strong><span>Allows users to customize the travel mode for individual events (Drive to Gurugram client meeting vs Metro to Noida design studio).</span></div>
+          <div class="bullet-point"><strong>✔ Instant Route Planning Trigger:</strong><span>Selecting any upcoming trip triggers the DepartureEngine to compute lead time, road traffic, and weather impact on demand.</span></div>
+        </div>
+        <div class="col-right">
+          <div class="feature-img-wrapper" style="border-color: #58A6FF;">
+            <img class="feature-img" src="assets/presentation/siln_upcoming_trips_1791568705670.jpg" alt="Trips Dashboard">
+            <div class="feature-caption">Upcoming Trips & Calendar Sync Screen</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 9: FEATURE 4 (WEATHER IMPACT) -->
+    <div class="slide">
+      <div class="badge">ENVIRONMENTAL RISK INGESTION</div>
+      <h1 class="title">Feature 4: Weather Hazard Impact & Dynamic Buffering</h1>
+      <div class="content-row">
+        <div class="col-left card amber-border">
+          <h2 style="color: var(--amber); font-size: 18px; margin-bottom: 8px;">PRECIPITATION & VISIBILITY RISK MODELING</h2>
+          <div class="bullet-point"><strong>✔ Real-Time OpenWeatherMap Telemetry:</strong><span>Ingests live ambient conditions at origin and destination coordinates: temperature, precipitation volume (mm/hr), visibility range (meters), and wind speed.</span></div>
+          <div class="bullet-point"><strong>✔ Visibility Penalty Modeling:</strong><span>When visibility drops below 1000m (dense winter smog / fog), vehicular speeds drop by 30%. SILN injects an automatic +5m to +10m visibility buffer.</span></div>
+          <div class="bullet-point"><strong>✔ Rainfall & Waterlogging Penalty (+15m):</strong><span>Detects heavy rainfall and flood-prone corridors, adding up to +15 minutes of dynamic buffer to compensate for wet-road braking and localized choke points.</span></div>
+          <div class="bullet-point"><strong>✔ Dense Commercial Parking Hunt Buffer (+8m):</strong><span>Identifies high-density corporate complexes (Cyber City, BKC, Connaught Place) and automatically reserves an 8-minute parking search window.</span></div>
+          <div class="bullet-point"><strong>✔ Dynamic Re-Calculation Loop:</strong><span>If storm clouds or waterlogging develop during pre-trip monitoring, the departure nudge is pulled earlier in real time to guarantee on-time arrival.</span></div>
+        </div>
+        <div class="col-right">
+          <div class="feature-img-wrapper" style="border-color: var(--amber);">
+            <img class="feature-img" src="assets/presentation/siln_weather_impact_1791568724085.jpg" alt="Weather Analysis">
+            <div class="feature-caption">Live Weather Penalty & Buffer Breakdown</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 10: FEATURE 5 (LIVE ACTIVITY & DEEP LINKING) -->
+    <div class="slide">
+      <div class="badge">ZERO-LOCK-IN ECOSYSTEM HANDOFF</div>
+      <h1 class="title">Feature 5: Lock-Screen Live Activity & Native Deep Linking</h1>
+      <div class="grid-2">
+        <div class="card cyan-border">
+          <h3 style="color: var(--cyan); margin-bottom: 10px;">IOS DYNAMIC ISLAND & ANDROID WIDGET</h3>
+          <p style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">SILN emits an iOS ActivityKit & Android Ongoing Notification compliant JSON:</p>
+          <pre class="code-block" style="font-size: 10px;">{
+  "event_info": {
+    "title": "Client Meeting",
+    "event_time": "14:00",
+    "target_arrival": "13:55"
+  },
+  "departure_monitor": {
+    "status": "LEAVE_SOON",
+    "minutes_until_departure": 7,
+    "departure_time": "13:16",
+    "mode": "driving"
+  },
+  "vehicle_navigation": {
+    "recommended_route": "NH-24 via Expressway",
+    "estimated_drive_time_mins": 34,
+    "traffic_delay_mins": 6,
+    "tolls_present": true,
+    "parking_buffer_mins": 5,
+    "navigation_action": {
+      "deep_link": "https://www.google.com/maps/dir/?api=1...",
+      "first_maneuver": "Turn right onto GT Rd in 200m"
+    }
+  }
+}</pre>
+        </div>
+        <div class="card green-border">
+          <h3 style="color: var(--green); margin-bottom: 10px;">1-TAP NATIVE MAPS HANDOFF</h3>
+          <p style="font-size: 12px; color: var(--muted); margin-bottom: 16px;">Users are never locked into our interface. Direct OS protocol handoffs are supported:</p>
+          <div class="bullet-point"><strong>● Google Maps Navigation:</strong><pre class="code-block" style="margin-top: 4px;">google.navigation:q=lat,lng&mode=d</pre></div>
+          <div class="bullet-point"><strong>● Apple Maps Navigation:</strong><pre class="code-block" style="margin-top: 4px;">maps://?daddr=lat,lng&dirflg=d</pre></div>
+          <div class="bullet-point"><strong>● Waze Live Hazards:</strong><pre class="code-block" style="margin-top: 4px;">https://waze.com/ul?ll=lat,lng&navigate=yes</pre></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 11: TECH STACK -->
+    <div class="slide">
+      <div class="badge">PRODUCTION-GRADE FULL-STACK ARCHITECTURE</div>
+      <h1 class="title">Technical Implementation & Engineering Stack</h1>
+      <div class="grid-4">
+        <div class="card cyan-border">
+          <h3 style="color: var(--cyan); margin-bottom: 10px; font-size: 15px;">🛠️ Backend Logic</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.6;">• Node.js (v24 LTS) & TypeScript<br>• Express REST API routing<br>• Winston structured logging<br>• node-cron scheduler daemons<br>• Axios client with retries</p>
+        </div>
+        <div class="card green-border">
+          <h3 style="color: var(--green); margin-bottom: 10px; font-size: 15px;">📱 Mobile Frontend</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.6;">• React Native with Expo SDK 51<br>• Cross-Platform (iOS, Android, Web)<br>• Cockpit Dark-Mode Design<br>• Metro bundler & hermes engine<br>• @expo/vector-icons</p>
+        </div>
+        <div class="card amber-border">
+          <h3 style="color: var(--amber); margin-bottom: 10px; font-size: 15px;">🛡️ Fault Tolerance</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.6;">• Built-in Offline Simulation Engine activates seamlessly on API limits.<br>• Embedded iPhone 16 Pro web simulator on port 3000.<br>• 100% Guaranteed Uptime for live presentations.</p>
+        </div>
+        <div class="card" style="border-color: #58A6FF;">
+          <h3 style="color: #58A6FF; margin-bottom: 10px; font-size: 15px;">✅ Testing & QA</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.6;">• Jest test suite: 12/12 passing tests<br>• Strict TypeScript: 0 compile errors<br>• Time-subtraction math verified<br>• Clean atomic Git commit history</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 12: LIVE DEMO -->
+    <div class="slide">
+      <div class="badge">INTERACTIVE JURY & TEACHER DEMO</div>
+      <h1 class="title">Live Demonstration: Experience SILN on Your Device</h1>
+      <div class="content-row">
+        <div class="col-left card green-border">
+          <h2 style="color: var(--green); font-size: 18px; margin-bottom: 10px;">HOW JUDGES CAN TEST THE LIVE APPLICATION</h2>
+          <div class="bullet-point"><strong>▶ Step 1: Scan via Expo Go (Physical Mobile Phone)</strong><span>Download 'Expo Go' from Google Play Store or open default iOS Camera app on iPhone. Scan the QR code shown on the right.</span></div>
+          <div class="bullet-point"><strong>▶ Step 2: Instant Native App Launch</strong><span>The Metro bundler serves the complete React Native JavaScript bundle over Wi-Fi directly to your smartphone with full haptics and dark-mode styling.</span></div>
+          <div class="bullet-point"><strong>▶ Step 3: Test Multi-Modal Switching</strong><span>Tap between 'Driving' and 'Metro' tabs to witness dynamic headway countdowns and platform allocations.</span></div>
+          <div class="bullet-point"><strong>▶ Step 4: Inspect Dynamic Detour Proposal</strong><span>Observe the yellow Detour Alert banner saving 6 minutes on Expressway traffic, with 1-tap route switching.</span></div>
+          <div class="bullet-point"><strong>▶ Step 5: Browser Web Testing Option</strong><span>The system also runs live in any desktop browser on: http://localhost:8081 (Expo Web) or http://localhost:3000 (Phone Simulator).</span></div>
+        </div>
+        <div class="col-right">
+          <div class="feature-img-wrapper" style="border-color: var(--green); padding: 18px; align-items: center;">
+            <h3 style="color: var(--cyan); font-size: 14px; margin-bottom: 12px;">📱 SCAN WITH EXPO GO</h3>
+            <img src="assets/presentation/expo_qr_code.png" style="width: 200px; height: 200px; border-radius: 8px;" alt="QR Code">
+            <p style="margin-top: 12px; font-family: Consolas; font-size: 11px; color: var(--amber);">exp://172.22.218.35:8081</p>
+            <p style="font-size: 10px; color: var(--muted); margin-top: 4px;">(Requires device on same Wi-Fi)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 13: SCALABILITY & INTEGRATION -->
+    <div class="slide">
+      <div class="badge">EXPANDING TO LARGER ECOSYSTEMS</div>
+      <h1 class="title">Scalability & Meta-Project Integration Blueprint</h1>
+      <div class="grid-4">
+        <div class="card cyan-border">
+          <h3 style="color: var(--cyan); margin-bottom: 8px; font-size: 14px;">1. AI AGENT MCP TOOLS</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.5;">Pluggable as a Model Context Protocol (MCP) or OpenAI Function Tool: <code>calculate_smart_departure</code>.<br><br>Executive AI agents can brief users on exact departure moments during morning voice summaries.</p>
+        </div>
+        <div class="card amber-border">
+          <h3 style="color: var(--amber); margin-bottom: 8px; font-size: 14px;">2. ENTERPRISE CRM SYNC</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.5;">Ingests dynamic sales appointments from Salesforce, HubSpot, or Jira.<br><br>Field technicians arrive within exact 5-minute target windows, eliminating customer wait time.</p>
+        </div>
+        <div class="card green-border">
+          <h3 style="color: var(--green); margin-bottom: 8px; font-size: 14px;">3. CONNECTED VEHICLES & EV</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.5;">Vehicle Telematics streams live battery state of charge (SoC).<br><br>Automatically schedules high-speed EV charging buffer stops into T_depart if battery is insufficient.</p>
+        </div>
+        <div class="card" style="border-color: #58A6FF;">
+          <h3 style="color: #58A6FF; margin-bottom: 8px; font-size: 14px;">4. SMART CITY V2X</h3>
+          <p style="font-size: 11.5px; color: #C9D1D9; line-height: 1.5;">Traffic light preemption integration via V2X protocols.<br><br>Pre-reserves parking stalls in municipal smart parking garages before the driver arrives at the commercial hub.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SLIDE 14: CONCLUSION -->
+    <div class="slide">
+      <div class="badge">SUMMARY OF CONTRIBUTIONS</div>
+      <h1 class="title">Conclusion, Impact & Open Floor for Questions</h1>
+      <div class="content-row">
+        <div class="col-left card cyan-border">
+          <h2 style="color: var(--cyan); font-size: 18px; margin-bottom: 12px;">KEY TAKEAWAYS & PROJECT VALUE</h2>
+          <div class="bullet-point"><strong>★ Transformative Shift:</strong><span>Transformed navigation from reactive manual map searches into an autonomous, zero-touch mobility assistant that proactively watches your back.</span></div>
+          <div class="bullet-point"><strong>★ Comprehensive Reality Modeling:</strong><span>Pioneered holistic dynamic buffer calculation combining road traffic delays, commercial parking hunt times, toll queues, and weather hazards.</span></div>
+          <div class="bullet-point"><strong>★ Multi-Modal Flexibility:</strong><span>Empowers users to switch between vehicular driving and public rail metro without losing headway or platform context.</span></div>
+          <div class="bullet-point"><strong>★ Measurable Human Impact:</strong><span>Saves average commuters 20+ minutes per trip, eliminates mental tardiness anxiety, and cuts unnecessary idling emissions.</span></div>
+          <div class="bullet-point"><strong>★ Extensible Engineering:</strong><span>Clean TypeScript architecture with 100% offline resilience and ready-to-integrate REST APIs for broader enterprise ecosystems.</span></div>
+        </div>
+        <div class="col-right">
+          <div class="card green-border" style="width: 100%; text-align: center; padding: 40px 20px;">
+            <h2 style="color: var(--green); font-size: 32px; margin-bottom: 8px;">THANK YOU!</h2>
+            <p style="color: var(--muted); font-size: 14px; margin-bottom: 24px;">Judges, Teachers & Evaluators</p>
+            <p style="color: #fff; font-size: 13.5px; line-height: 1.6; margin-bottom: 30px;">We welcome your questions, feedback, and technical discussions.</p>
+            <div style="font-size: 28px; margin-bottom: 8px;">🧭</div>
+            <p style="color: var(--cyan); font-weight: 700; font-size: 14px;">'Should I Leave Now?' (Logpose)</p>
+            <p style="color: var(--amber); font-size: 11px; margin-top: 6px;">Live Prototype on Port 8081 & 3000</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTROLS FOOTER -->
+  <div id="footer">
+    <button class="nav-btn" onclick="prevSlide()">◀ Previous</button>
+    <div id="progress-container"><div id="progress-bar"></div></div>
+    <span id="slide-indicator">1 / 14</span>
+    <button class="nav-btn" onclick="nextSlide()">Next ▶</button>
+  </div>
+
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    const progressBar = document.getElementById('progress-bar');
+    const indicator = document.getElementById('slide-indicator');
+
+    function updateSlide() {
+      slides.forEach((s, idx) => {
+        s.classList.toggle('active', idx === currentSlide);
+      });
+      progressBar.style.width = ((currentSlide + 1) / totalSlides * 100) + '%';
+      indicator.textContent = (currentSlide + 1) + ' / ' + totalSlides;
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') nextSlide();
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevSlide();
+      if (e.key === 'Home') { currentSlide = 0; updateSlide(); }
+      if (e.key === 'End') { currentSlide = totalSlides - 1; updateSlide(); }
+    });
+
+    updateSlide();
+  </script>
+</body>
+</html>

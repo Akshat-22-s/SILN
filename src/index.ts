@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
 import { config } from './config';
 import { createRouter } from './api/routes';
 import { pollingScheduler } from './scheduler/polling.scheduler';
@@ -25,6 +26,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+app.use('/assets', express.static(path.join(__dirname, '../assets')));
 
 // Request logging middleware
 app.use((req, _res, next) => {
@@ -709,6 +711,11 @@ app.get('/', (_req, res) => {
 </body>
 </html>
   `);
+});
+
+// ─── Interactive Presentation Deck Route ──────────────────────
+app.get('/presentation', (_req, res) => {
+  res.sendFile(path.join(__dirname, '../presentation.html'));
 });
 
 // API routes
