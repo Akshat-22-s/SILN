@@ -20,6 +20,7 @@ export function createRouter(): Router {
 
   // ─── Trip & Departure Planning Routes ───────────────────
   router.post('/trips/plan', tripController.planTrip);
+  router.post('/trips', tripController.createCustomTrip);
   router.get('/trips/upcoming', tripController.getUpcomingEvents);
   router.get('/trips', tripController.listTrips);
   router.get('/trips/:id', tripController.getTrip);

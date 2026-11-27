@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   SafeAreaView,
   StatusBar,
@@ -8,9 +8,10 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
+  Animated,
 } from 'react-native';
 
-// Web CSS reset to ensure full viewport height and prevent white background collapse
+// Web CSS reset to ensure full viewport height, dark theme, and subtle ambient cockpit glow
 if (typeof document !== 'undefined') {
   const existing = document.getElementById('siln-web-reset');
   if (!existing) {
@@ -22,8 +23,9 @@ if (typeof document !== 'undefined') {
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        background-color: #05080c !important;
+        background: radial-gradient(circle at 50% 12%, #0d1927 0%, #05080c 50%, #020305 100%) !important;
         overflow: hidden !important;
+        user-select: none !important;
       }
     `;
     document.head.appendChild(style);
@@ -31,12 +33,19 @@ if (typeof document !== 'undefined') {
 }
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { apiClient } from './src/api/client';
-import { CalendarEvent, RouteInfo, TravelMode, TripPlanResponse } from './src/types';
+import {
+  CalendarEvent,
+  CreateCustomTripRequest,
+  RouteInfo,
+  TravelMode,
+  TripPlanResponse,
+} from './src/types';
 import { UpcomingTripsScreen } from './src/screens/UpcomingTripsScreen';
 import { ActiveNavigationScreen } from './src/screens/ActiveNavigationScreen';
 import { MetroTransitCard } from './src/components/MetroTransitCard';
 import { WeatherImpactCard } from './src/components/WeatherImpactCard';
 import { LiveActivityWidgetView } from './src/components/LiveActivityWidgetView';
+import { TripPlannerModal } from './src/components/TripPlannerModal';
 
 type Tab = 'nav' | 'metro' | 'trips' | 'weather' | 'widget';
 
@@ -45,8 +54,28 @@ export default function App() {
   const [trips, setTrips] = useState<CalendarEvent[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<CalendarEvent | null>(null);
   const [currentPlan, setCurrentPlan] = useState<TripPlanResponse | null>(null);
+  const [selectedRoute, setSelectedRoute] = useState<RouteInfo | null>(null);
+  const [plannerVisible, setPlannerVisible] = useState<boolean>(false);
   const [travelMode, setTravelMode] = useState<TravelMode>('driving');
   const [serverOnline, setServerOnline] = useState<boolean>(false);
+
+  // Animated values for buttery-smooth tab transitions
+  const tabFadeAnim = useRef(new Animated.Value(1)).current;
+  const tabTranslateY = useRef(new Animated.Value(0)).current;
+
+  const handleSwitchTab = (newTab: Tab) => {
+    if (newTab === activeTab) return;
+    Animated.parallel([
+      Animated.timing(tabFadeAnim, { toValue: 0, duration: 75, useNativeDriver: true }),
+      Animated.timing(tabTranslateY, { toValue: 8, duration: 75, useNativeDriver: true }),
+    ]).start(() => {
+      setActiveTab(newTab);
+      Animated.parallel([
+        Animated.timing(tabFadeAnim, { toValue: 1, duration: 160, useNativeDriver: true }),
+        Animated.spring(tabTranslateY, { toValue: 0, friction: 8, tension: 70, useNativeDriver: true }),
+      ]).start();
+    });
+  };
 
   useEffect(() => {
     // Initial fetch of upcoming trips & health check
@@ -55,7 +84,12 @@ export default function App() {
       setTrips(events);
       if (events.length > 0) {
         setSelectedEvent(events[0]);
-        apiClient.planTrip(events[0].location || events[0].title, travelMode).then(setCurrentPlan);
+        apiClient.planTrip(events[0].location || events[0].title, travelMode).then((plan) => {
+          setCurrentPlan(plan);
+          if (plan?.calculation?.route) {
+            setSelectedRoute(plan.calculation.route);
+          }
+        });
       }
     });
   }, []);
@@ -63,25 +97,65 @@ export default function App() {
   const handleSelectEvent = (event: CalendarEvent, mode: TravelMode) => {
     setSelectedEvent(event);
     setTravelMode(mode);
-    apiClient.planTrip(event.location || event.title, mode).then(setCurrentPlan);
-    if (mode === 'metro') {
-      setActiveTab('metro');
-    } else {
-      setActiveTab('nav');
-    }
+    apiClient.planTrip(event.location || event.title, mode).then((plan) => {
+      setCurrentPlan(plan);
+      if (plan?.calculation?.route) {
+        setSelectedRoute(plan.calculation.route);
+      }
+    });
+    handleSwitchTab(mode === 'metro' ? 'metro' : 'nav');
   };
 
   const handleModeChange = (mode: TravelMode) => {
     setTravelMode(mode);
     if (selectedEvent) {
-      apiClient.planTrip(selectedEvent.location || selectedEvent.title, mode).then(setCurrentPlan);
+      apiClient.planTrip(selectedEvent.location || selectedEvent.title, mode).then((plan) => {
+        setCurrentPlan(plan);
+        if (plan?.calculation?.route) {
+          setSelectedRoute(plan.calculation.route);
+        }
+      });
     }
     if (mode === 'metro') {
-      setActiveTab('metro');
+      handleSwitchTab('metro');
     }
   };
 
-  const defaultRoute: RouteInfo = currentPlan?.calculation?.route || {
+  const handleSelectRoute = (route: RouteInfo) => {
+    setSelectedRoute(route);
+  };
+
+  const handleSaveTrip = async (tripData: CreateCustomTripRequest): Promise<TripPlanResponse | null> => {
+    try {
+      const response = await apiClient.createCustomTrip(tripData);
+      if (response && response.calculation?.event) {
+        const newEvent = response.calculation.event;
+        setTrips((prev) => [newEvent, ...prev.filter((t) => t.id !== newEvent.id)]);
+        setSelectedEvent(newEvent);
+        setCurrentPlan(response);
+        if (tripData.mode) {
+          setTravelMode(tripData.mode);
+        }
+        if (response.calculation.route) {
+          setSelectedRoute(response.calculation.route);
+        }
+        handleSwitchTab(tripData.mode === 'metro' ? 'metro' : 'nav');
+        return response;
+      }
+    } catch (e) {
+      console.error('Failed to create custom trip:', e);
+    }
+    return null;
+  };
+
+  const availableRoutes: RouteInfo[] =
+    currentPlan?.alternativeRoutes && currentPlan.alternativeRoutes.length > 0
+      ? currentPlan.alternativeRoutes
+      : (currentPlan?.calculation as any)?.routes && (currentPlan?.calculation as any).routes.length > 0
+      ? (currentPlan?.calculation as any).routes
+      : [];
+
+  const defaultRoute: RouteInfo = selectedRoute || currentPlan?.calculation?.route || {
     mode: travelMode,
     summary: travelMode === 'metro' ? 'Blue Line Metro' : 'NH-24 via Expressway (Toll)',
     distanceMeters: 24500,
@@ -145,20 +219,42 @@ export default function App() {
             </View>
           </View>
 
-          <View style={styles.statusIndicatorRow}>
-            <View style={[styles.statusDot, { backgroundColor: serverOnline ? '#2ea043' : '#00e5ff' }]} />
-            <Text style={styles.statusText}>{serverOnline ? 'Backend Online' : 'Engine Ready'}</Text>
+          <View style={styles.navRightRow}>
+            <TouchableOpacity
+              style={styles.navPlanBtn}
+              onPress={() => setPlannerVisible(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="calendar-outline" size={14} color="#0c0f14" />
+              <Text style={styles.navPlanBtnText}>+ Plan</Text>
+            </TouchableOpacity>
+
+            <View style={styles.statusIndicatorRow}>
+              <View style={[styles.statusDot, { backgroundColor: serverOnline ? '#2ea043' : '#00e5ff' }]} />
+              <Text style={styles.statusText}>{serverOnline ? 'Online' : 'Engine'}</Text>
+            </View>
           </View>
         </View>
 
-        {/* Screen Body */}
-        <View style={styles.mainContent}>
+        {/* Screen Body with Buttery-Smooth Animated Tab Switch */}
+        <Animated.View
+          style={[
+            styles.mainContent,
+            {
+              opacity: tabFadeAnim,
+              transform: [{ translateY: tabTranslateY }],
+            },
+          ]}
+        >
           {activeTab === 'nav' && (
             <ActiveNavigationScreen
               route={defaultRoute}
               eventTitle={selectedEvent?.title || 'Client Meeting'}
               targetArrivalTime="1:55 PM"
               minutesUntilDeparture={currentPlan?.calculation?.minutesUntilDeparture ?? 7}
+              routes={availableRoutes}
+              onSelectRoute={handleSelectRoute}
+              onOpenPlanner={() => setPlannerVisible(true)}
             />
           )}
 
@@ -181,6 +277,10 @@ export default function App() {
               onSelectEvent={handleSelectEvent}
               activeMode={travelMode}
               onModeChange={handleModeChange}
+              onOpenPlanner={() => setPlannerVisible(true)}
+              routes={availableRoutes}
+              selectedRoute={selectedRoute}
+              onSelectRoute={handleSelectRoute}
             />
           )}
 
@@ -202,21 +302,31 @@ export default function App() {
               <LiveActivityWidgetView widget={defaultWidget} />
             </ScrollView>
           )}
-        </View>
+        </Animated.View>
 
-        {/* Bottom Floating Navigation Tabs */}
+        {/* Dynamic Trip Planner Modal */}
+        <TripPlannerModal
+          visible={plannerVisible}
+          onClose={() => setPlannerVisible(false)}
+          onSaveTrip={handleSaveTrip}
+        />
+
+        {/* Bottom Floating Navigation Tabs with Micro-Glow Indicator */}
         <View style={styles.bottomTabBar}>
           <TouchableOpacity
             style={[styles.tabItem, activeTab === 'nav' && styles.tabItemActive]}
-            onPress={() => setActiveTab('nav')}
+            onPress={() => handleSwitchTab('nav')}
+            activeOpacity={0.7}
           >
             <Ionicons name="navigate" size={20} color={activeTab === 'nav' ? '#00e5ff' : '#8b949e'} />
             <Text style={[styles.tabLabel, activeTab === 'nav' && styles.tabLabelActive]}>Driving</Text>
+            {activeTab === 'nav' && <View style={styles.tabIndicatorDot} />}
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.tabItem, activeTab === 'metro' && styles.tabItemActive]}
-            onPress={() => setActiveTab('metro')}
+            onPress={() => handleSwitchTab('metro')}
+            activeOpacity={0.7}
           >
             <MaterialCommunityIcons
               name="subway"
@@ -224,27 +334,33 @@ export default function App() {
               color={activeTab === 'metro' ? '#00e5ff' : '#8b949e'}
             />
             <Text style={[styles.tabLabel, activeTab === 'metro' && styles.tabLabelActive]}>Metro</Text>
+            {activeTab === 'metro' && <View style={styles.tabIndicatorDot} />}
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.tabItem, activeTab === 'trips' && styles.tabItemActive]}
-            onPress={() => setActiveTab('trips')}
+            onPress={() => handleSwitchTab('trips')}
+            activeOpacity={0.7}
           >
             <Ionicons name="calendar" size={20} color={activeTab === 'trips' ? '#00e5ff' : '#8b949e'} />
             <Text style={[styles.tabLabel, activeTab === 'trips' && styles.tabLabelActive]}>Trips</Text>
+            {activeTab === 'trips' && <View style={styles.tabIndicatorDot} />}
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.tabItem, activeTab === 'weather' && styles.tabItemActive]}
-            onPress={() => setActiveTab('weather')}
+            onPress={() => handleSwitchTab('weather')}
+            activeOpacity={0.7}
           >
             <Ionicons name="cloud" size={20} color={activeTab === 'weather' ? '#00e5ff' : '#8b949e'} />
             <Text style={[styles.tabLabel, activeTab === 'weather' && styles.tabLabelActive]}>Weather</Text>
+            {activeTab === 'weather' && <View style={styles.tabIndicatorDot} />}
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.tabItem, activeTab === 'widget' && styles.tabItemActive]}
-            onPress={() => setActiveTab('widget')}
+            onPress={() => handleSwitchTab('widget')}
+            activeOpacity={0.7}
           >
             <MaterialCommunityIcons
               name="widgets-outline"
@@ -252,6 +368,7 @@ export default function App() {
               color={activeTab === 'widget' ? '#00e5ff' : '#8b949e'}
             />
             <Text style={[styles.tabLabel, activeTab === 'widget' && styles.tabLabelActive]}>Widget</Text>
+            {activeTab === 'widget' && <View style={styles.tabIndicatorDot} />}
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -308,6 +425,29 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '500',
   },
+  navRightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  navPlanBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#00e5ff',
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    gap: 4,
+    shadowColor: '#00e5ff',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+  },
+  navPlanBtnText: {
+    color: '#0c0f14',
+    fontSize: 12,
+    fontWeight: '800',
+  },
   statusIndicatorRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -362,5 +502,15 @@ const styles = StyleSheet.create({
   tabLabelActive: {
     color: '#00e5ff',
     fontWeight: '800',
+  },
+  tabIndicatorDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#00e5ff',
+    marginTop: 2,
+    shadowColor: '#00e5ff',
+    shadowOpacity: 0.8,
+    shadowRadius: 3,
   },
 });

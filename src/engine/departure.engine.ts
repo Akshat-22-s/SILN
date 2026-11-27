@@ -48,8 +48,9 @@ export class DepartureEngine {
     const eventStartTime = new Date(event.startTime);
     const targetArrivalTime = subtractMinutes(eventStartTime, this.STANDARD_VENUE_BUFFER_MINS);
 
-    // 2. Multi-modal Route & Transit Duration (D_transit)
-    const route = await locationTool.getRoute(origin, destination, mode, now);
+    // 2. Multi-modal Routes & Transit Duration (D_transit)
+    const routes = await locationTool.getRoutes(origin, destination, mode, now);
+    const route = routes[0];
     const transitDuration = route.totalDurationMins;
 
     // 3. Weather Impact & Buffer
@@ -83,6 +84,7 @@ export class DepartureEngine {
       status,
       minutesUntilDeparture,
       route,
+      routes,
       weather,
     };
 
@@ -96,6 +98,7 @@ export class DepartureEngine {
       calculation,
       notification,
       widget,
+      alternativeRoutes: routes,
     };
   }
 

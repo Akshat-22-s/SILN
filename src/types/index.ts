@@ -430,6 +430,11 @@ export interface DepartureCalculation {
   route: RouteInfo;
 
   /**
+   * Available alternative routes compared during planning.
+   */
+  routes?: RouteInfo[];
+
+  /**
    * Weather information evaluated along the journey.
    */
   weather: WeatherInfo;
@@ -610,12 +615,27 @@ export interface TripPlanRequest {
  * Response payload returned by trip departure planning endpoint.
  */
 export interface TripPlanResponse {
+  /** Assigned trip identifier if registered/persisted */
+  tripId?: string;
   /** Full departure calculation and timetable */
   calculation: DepartureCalculation;
   /** Formatted push notification content ready for dispatch */
   notification: DepartureNotification;
   /** Real-time widget payload for Live Activity / Lock Screen updates */
   widget: LiveActivityWidget;
+  /** Multi-route alternatives available for selection */
+  alternativeRoutes?: RouteInfo[];
+}
+
+/**
+ * Payload to create a custom user-planned trip from the application.
+ */
+export interface CreateCustomTripRequest {
+  title: string;
+  destinationAddress: string;
+  arriveBy: string; // ISO 8601 string
+  mode?: TravelMode;
+  venueType?: 'commercial' | 'airport' | 'standard' | 'hospital';
 }
 
 /**

@@ -13,6 +13,7 @@ import {
   TripPlanRequest,
   TripPlanResponse,
   TripStatus,
+  TravelMode,
 } from '../../types';
 
 export class TripController {
@@ -53,7 +54,7 @@ export class TripController {
 
         event = {
           id: `evt_manual_${Date.now()}`,
-          title: body.destinationAddress || 'Upcoming Appointment',
+          title: (body as any).title || body.destinationAddress || 'Upcoming Appointment',
           startTime: start,
           endTime: new Date(start.getTime() + 60 * 60000),
           address: body.destinationAddress,
@@ -131,19 +132,34 @@ export class TripController {
 
       const plans: Array<{ event: CalendarEvent; plan?: TripPlanResponse }> = [];
 
+      // Prepend user-planned custom trips
+      const customTrips = Array.from(this.trips.values()).reverse();
+      for (const ct of customTrips) {
+        if (ct.event) {
+          try {
+            const plan = await departureEngine.planDeparture(ct.event, ct.origin, ct.travelMode);
+            plans.push({ event: ct.event, plan });
+          } catch {
+            plans.push({ event: ct.event });
+          }
+        }
+      }
+
       for (const ev of physicalEvents) {
-        try {
-          const plan = await departureEngine.planDeparture(ev);
-          plans.push({ event: ev, plan });
-        } catch {
-          plans.push({ event: ev });
+        if (!plans.some((p) => p.event.id === ev.id)) {
+          try {
+            const plan = await departureEngine.planDeparture(ev);
+            plans.push({ event: ev, plan });
+          } catch {
+            plans.push({ event: ev });
+          }
         }
       }
 
       res.json({
         success: true,
         data: {
-          totalEvents: events.length,
+          totalEvents: plans.length,
           physicalTrips: plans,
         },
         timestamp: new Date().toISOString(),
@@ -311,6 +327,82 @@ export class TripController {
   getTripModel(tripId: string): Trip | undefined {
     return this.trips.get(tripId);
   }
+
+  /**
+   * POST /api/trips
+   * Saves a newly created trip from the Planner into active memory and returns the plan.
+   */
+  createCustomTrip = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { title, destinationAddress, arriveBy, mode } = req.body;
+      const start = arriveBy ? new Date(arriveBy) : new Date(Date.now() + 45 * 60000);
+
+      const geo = await locationTool.geocode(destinationAddress || 'Cyber City, Gurugram');
+      const coords = geo.coordinates;
+
+      const event: CalendarEvent = {
+        id: `evt_custom_${Date.now()}`,
+        title: title || destinationAddress || 'Planned Meeting',
+        startTime: start,
+        endTime: new Date(start.getTime() + 60 * 60000),
+        address: destinationAddress,
+        location: destinationAddress,
+        coordinates: coords,
+        isPhysical: true,
+      };
+
+      const travelMode: TravelMode = mode || 'driving';
+      const defaultOrigin: GeoCoordinates = { lat: 28.6139, lng: 77.2090 };
+
+      const planResponse: TripPlanResponse = await departureEngine.planDeparture(
+        event,
+        defaultOrigin,
+        travelMode,
+        new Date(),
+      );
+
+      const tripId = `trip_custom_${Date.now()}`;
+      const trip: Trip = {
+        id: tripId,
+        userId: 'user_default',
+        title: event.title,
+        event,
+        origin: defaultOrigin,
+        destination: coords,
+        destinationName: destinationAddress,
+        travelMode,
+        targetArrivalTime: planResponse.calculation.targetArrivalTime,
+        calculation: planResponse.calculation,
+        status: 'upcoming',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      this.trips.set(tripId, trip);
+
+      pollingScheduler.schedulePreDeparture(
+        tripId,
+        event,
+        defaultOrigin,
+        travelMode,
+        planResponse.calculation.departureTime,
+        trip.userId,
+      );
+
+      notificationTool.syncLiveActivityWidget(tripId, planResponse.widget);
+
+      res.status(201).json({
+        success: true,
+        data: {
+          tripId,
+          ...planResponse,
+        },
+        timestamp: new Date().toISOString(),
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
 }
 
 export const tripController = new TripController();

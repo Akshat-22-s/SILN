@@ -1,13 +1,27 @@
 # Dependencies
 node_modules/
+mobile/node_modules/
 
 # Build output
 dist/
+mobile/dist/
+web-build/
+.expo/
 
 # Environment
 .env
 .env.local
 .env.*.local
+
+# Binaries & Tunnels
+*.exe
+cloudflared.exe
+
+# Personal & Unrelated directories
+item/
+p1/
+.home/
+Mini project/
 
 # IDE
 .vscode/
@@ -29,3 +43,4 @@ coverage/
 
 # Misc
 *.tsbuildinfo
+

@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { CalendarEvent, TravelMode } from '../types';
+import { CalendarEvent, RouteInfo, TravelMode } from '../types';
+import { RouteSelectorCard } from '../components/RouteSelectorCard';
 
 interface Props {
   events: CalendarEvent[];
@@ -15,6 +16,10 @@ interface Props {
   onSelectEvent: (event: CalendarEvent, mode: TravelMode) => void;
   activeMode: TravelMode;
   onModeChange: (mode: TravelMode) => void;
+  onOpenPlanner?: () => void;
+  routes?: RouteInfo[];
+  selectedRoute?: RouteInfo | null;
+  onSelectRoute?: (route: RouteInfo) => void;
 }
 
 export const UpcomingTripsScreen: React.FC<Props> = ({
@@ -23,6 +28,10 @@ export const UpcomingTripsScreen: React.FC<Props> = ({
   onSelectEvent,
   activeMode,
   onModeChange,
+  onOpenPlanner,
+  routes,
+  selectedRoute,
+  onSelectRoute,
 }) => {
   const [synced] = useState(true);
 
@@ -40,10 +49,28 @@ export const UpcomingTripsScreen: React.FC<Props> = ({
         </View>
       </View>
 
+      {/* Plan New Trip Banner / Button */}
+      {onOpenPlanner && (
+        <TouchableOpacity
+          style={styles.planNewTripButton}
+          onPress={onOpenPlanner}
+          activeOpacity={0.85}
+        >
+          <View style={styles.planBtnIconBox}>
+            <Ionicons name="add" size={20} color="#0c0f14" />
+          </View>
+          <View style={styles.planBtnTextBox}>
+            <Text style={styles.planBtnTitle}>Plan & Save New Trip</Text>
+            <Text style={styles.planBtnSub}>Set custom arrival, parking buffer & mode</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color="#00e5ff" />
+        </TouchableOpacity>
+      )}
+
       {/* Banner */}
       <View style={styles.summaryBanner}>
         <Text style={styles.summaryBannerText}>
-          {events.length} Trips Today • Next Departure in 7 mins
+          {events.length} Trips Available • Smart Buffer Engine Active
         </Text>
       </View>
 
@@ -91,6 +118,18 @@ export const UpcomingTripsScreen: React.FC<Props> = ({
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Dynamic Multi-Route Selector Card */}
+      {routes && routes.length > 0 && onSelectRoute && (
+        <View style={styles.routeSelectorWrapper}>
+          <RouteSelectorCard
+            routes={routes}
+            selectedRoute={selectedRoute || routes[0]}
+            onSelectRoute={onSelectRoute}
+            mode={activeMode}
+          />
+        </View>
+      )}
 
       {/* Trip Cards */}
       {events.map((ev, index) => {
@@ -197,6 +236,46 @@ const styles = StyleSheet.create({
     color: '#00e5ff',
     fontSize: 11,
     fontWeight: '700',
+  },
+  planNewTripButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#161e2b',
+    borderWidth: 1.5,
+    borderColor: '#00e5ff',
+    borderRadius: 16,
+    padding: 12,
+    marginBottom: 14,
+    gap: 12,
+    shadowColor: '#00e5ff',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  planBtnIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#00e5ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  planBtnTextBox: {
+    flex: 1,
+  },
+  planBtnTitle: {
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  planBtnSub: {
+    color: '#8b949e',
+    fontSize: 11,
+    marginTop: 2,
+  },
+  routeSelectorWrapper: {
+    marginBottom: 16,
   },
   summaryBanner: {
     backgroundColor: 'rgba(255, 140, 0, 0.12)',

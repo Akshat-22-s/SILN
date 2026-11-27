@@ -78,6 +78,7 @@ export interface DepartureCalculation {
   status: DepartureStatus;
   minutesUntilDeparture: number;
   route: RouteInfo;
+  routes?: RouteInfo[];
   weather: WeatherInfo;
 }
 
@@ -122,4 +123,13 @@ export interface TripPlanResponse {
   calculation: DepartureCalculation;
   notification: DepartureNotification;
   widget: LiveActivityWidget;
+  alternativeRoutes?: RouteInfo[];
+}
+
+export interface CreateCustomTripRequest {
+  title: string;
+  destinationAddress: string;
+  arriveBy: string;
+  mode?: TravelMode;
+  venueType?: 'commercial' | 'airport' | 'standard' | 'hospital';
 }
